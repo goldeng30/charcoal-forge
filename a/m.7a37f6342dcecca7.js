@@ -19,7 +19,7 @@ DCLogic.prototype.setState=function(p,cb){if(typeof p==='function')p=p(this.stat
 DCLogic.prototype.forceUpdate=function(cb){sched(cb);};
 window.DCLogic=DCLogic;
 var inst=null,root=null,tpl=null,oldV=null,pending=false,cbs=[];
-function sched(cb){if(cb)cbs.push(cb);if(pending||!root)return;pending=true;requestAnimationFrame(function(){pending=false;var t0=performance.now();render();var dt=performance.now()-t0,S=window.__st;S.n++;S.tot+=dt;if(dt>S.max)S.max=dt;var c=cbs;cbs=[];c.forEach(function(f){try{f();}catch(e){console.error(e);}});});}
+function sched(cb){if(cb)cbs.push(cb);if(pending||!root)return;pending=true;requestAnimationFrame(function(){pending=false;var t0=performance.now();if(!render())return;var dt=performance.now()-t0,S=window.__st;S.n++;S.tot+=dt;if(dt>S.max)S.max=dt;var c=cbs;cbs=[];c.forEach(function(f){try{f();}catch(e){console.error(e);}});});}
 function look(path,sc){path=path.trim();
  if(path==='true')return true;if(path==='false')return false;if(path==='null')return null;if(path==='undefined')return undefined;
  if(/^-?[0-9.]+$/.test(path))return Number(path);
@@ -43,7 +43,8 @@ function build(nodes,sc,out){for(var k=0;k<nodes.length;k++){var n=nodes[k];
   if(nm.slice(0,5)==='hint-')continue;
   if(/^on[a-z]/i.test(nm)&&WH.test(at[j].value)){if(typeof x==='function')v.ev[nm.slice(2).toLowerCase()]=x;continue;}
   if(x===false||x==null)continue;
-  v.a[nm]=x===true?'':fix(String(x));}
+  v.a[nm]=x===true?'':fix(String(x));
+  if(cur&&(nm==='style'||nm==='src')&&v.a[nm].indexOf('blob:')>=0)grab(v.a[nm]);}
  build(n.childNodes,sc,v.c);out.push(v);}}
 function first(v){if(v.t!==11)return v.dom;for(var i=0;i<v.c.length;i++){var d=first(v.c[i]);if(d)return d;}return null;}
 function unmount(v){if(v.t===11){v.c.forEach(unmount);}else if(v.dom&&v.dom.parentNode)v.dom.parentNode.removeChild(v.dom);}
@@ -80,7 +81,18 @@ function patch(par,o,n,next){
 function kids(par,oc,nc,next){
  for(var i=nc.length;i<oc.length;i++)unmount(oc[i]);
  for(i=nc.length-1;i>=0;i--){patch(par,oc[i],nc[i],next);var d=first(nc[i]);if(d)next=d;}}
-function render(){var vals=inst.renderVals()||{},v={t:11,c:[]};build(tpl.childNodes,[vals],v.c);patch(root,oldV,v,null);oldV=v;}
+/* 큰 그림(100만 화소 넘는 움직임 그림 등)이 화면에 새로 나올 때는, 먼저 따로 풀어(decode) 둔 뒤 화면에 붙임.
+   그냥 붙이면 폰이 그리는 도중에 그림을 푸느라 창이 열리다 멈칫함. 기다림은 최대 0.7초 */
+var PX={},HEAVY=1000000,cur=null,shown={},warm={},wait={},waitN=0,waitT=0;
+function grab(s){var m=s.match(/blob:[^"')\s,]+/g);if(m)for(var i=0;i<m.length;i++)if((PX[m[i]]||0)>=HEAVY)cur[m[i]]=1;}
+function prime(list){list.forEach(function(u){if(wait[u])return;if(!waitN)waitT=performance.now();wait[u]=1;waitN++;var im=new Image();im.src=u;var S=window.__st;S.pr=(S.pr||0)+1;
+ var done=function(){if(!wait[u])return;delete wait[u];waitN--;var w=performance.now()-waitT;if(w>(S.pw||0))S.pw=Math.round(w);warm[u]=performance.now();sched();};
+ (im.decode?im.decode():Promise.resolve()).then(done,done);setTimeout(done,700);});}
+function render(){if(waitN>0&&performance.now()-waitT<700)return false;
+ var vals=inst.renderVals()||{},v={t:11,c:[]};cur={};build(tpl.childNodes,[vals],v.c);var used=cur,now=performance.now(),need=[],u;cur=null;
+ if(oldV){for(u in used)if(!shown[u]&&!(warm[u]&&now-warm[u]<20000))need.push(u);if(need.length){prime(need);if(waitN>0)return false;}}
+ for(u in used)warm[u]=now;shown=used;
+ patch(root,oldV,v,null);oldV=v;return true;}
 function fit(){var s=Math.min(innerWidth/844,innerHeight/390),st=root.style;st.transform='translate('+((innerWidth-844*s)/2)+'px,'+((innerHeight-390*s)/2)+'px) scale('+s+')';}
 function show(msg){var d=document.getElementById('err');d.style.display='block';d.textContent=msg;}
 window.addEventListener('error',function(e){show('오류: '+(e.message||e)+' @'+(e.lineno||''));});
@@ -88,6 +100,7 @@ window.__boot=function(){
  /* 웹(깃허브) 판은 그림을 따로 받아 둔 window.__U를 그대로 씀 */
  if(window.__U){for(var id in window.__U)U[id]=window.__U[id];}else
  for(var id in A){var b=atob(A[id][1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);U[id]=URL.createObjectURL(new Blob([u],{type:A[id][0]}));}
+ for(var id3 in A){var e3=A[id3];if(e3&&e3[2]&&U[id3])PX[U[id3]]=e3[2]*e3[3];}   /* 그림 크기(가로×세로): 큰 그림 미리 풀기에 씀 */
  window.__A=A=null;
  var h=document.getElementById('helm').content.cloneNode(true);
  h.querySelectorAll('style').forEach(function(s){s.textContent=fix(s.textContent);});
@@ -97,6 +110,15 @@ window.__boot=function(){
  inst=new window.__Component({});window.G=inst;
  render();
  if(inst.componentDidMount)inst.componentDidMount();
+ /* 창 뒤 흐림·그림자·밝기 같은 효과는 폰에서 처음 쓸 때 그래픽 준비 때문에 한 번 멈칫함.
+    시작하자마자 왼쪽 위 구석에 눈에 안 띄게(아주 작고 거의 투명하게) 한 번씩 그려 두고 1.5초 뒤 지움 */
+ (function(){var img=null,u;for(u in PX)if(PX[u]<60000){img=u;break;}
+  var box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:12px;height:12px;opacity:0.02;pointer-events:none;z-index:99998;overflow:hidden';
+  ['backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)','filter:blur(2.5px)','filter:blur(7px)','filter:blur(.7px)','filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))','filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))',
+   'filter:drop-shadow(0 0 6px #FFB55E) drop-shadow(0 3px 2px rgba(0,0,0,.5))','filter:brightness(1.25)','filter:grayscale(.85) brightness(.75)','filter:blur(6px) hue-rotate(14deg) saturate(1.3) brightness(1.25)',
+   'filter:hue-rotate(26deg) saturate(1.25) brightness(1.15)','mix-blend-mode:screen','mix-blend-mode:color'].forEach(function(f){var d=document.createElement('i');
+   d.style.cssText='position:absolute;left:0;top:0;width:12px;height:12px;display:block;background:#888'+(img?' url('+img+') center/cover':'')+';'+f;box.appendChild(d);});
+  document.body.appendChild(box);setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},1500);})();
  var fs=function(){if(window.__APP)return;var e=document.documentElement,r=e.requestFullscreen||e.webkitRequestFullscreen;if(r&&!document.fullscreenElement&&!document.webkitFullscreenElement){try{var p=r.call(e);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(x){}}).catch(function(){});}catch(x){}}};
  addEventListener('pointerup',fs,true);
  addEventListener('contextmenu',function(e){e.preventDefault();});
