@@ -93,6 +93,49 @@ function render(){if(waitN>0&&performance.now()-waitT<700)return false;
  if(oldV){for(u in used)if(!shown[u]&&!(warm[u]&&now-warm[u]<20000))need.push(u);if(need.length){prime(need);if(waitN>0)return false;}}
  for(u in used)warm[u]=now;shown=used;
  patch(root,oldV,v,null);oldV=v;return true;}
+/* 처음 여는 화면의 멈칫함 없애기.
+   폰은 화면마다 처음 그릴 때 그래픽 준비(효과 계산식 만들기·큰 그림 풀기)를 하느라 0.1~0.3초 멈춤.
+   그래서 "불러오는 중" 화면이 덮고 있는 동안, 뒤에서 용병·제작·대장간·배치·보관함·탐험·가구 상점 화면을 실제로 한 번씩 그려 둠.
+   게임 상태는 그림 값만 뽑는 동안 잠깐 바꿨다가 바로 되돌림. 덮개는 아주 살짝 비치게 해야 뒤가 실제로 그려짐 */
+var WARM=[
+ [{view:'mercs',mDetail:false},{view:'craft',sel:null},{view:'bag'},{view:'explore',exPick:null},{view:'shop',fshop:true}],
+ [{view:'mercs',mDetail:true,mSel:0,mSlot:'w',mPick:false}],
+ [{view:'craft',sel:{type:0,tier:0,adds:[null,null,null]},addOpen:null,made:null,$fresh:true}],
+ [{view:'shop',edit:true,esel:null,lift:null,$eIn:false,$eOut:false}],
+ /* 배치 모드에 들어가는 움직임(바닥 줄이 깔리고 가구가 들썩임)은 움직이는 동안의 모습이 따로 있어서, 실제로 0.7초 재생해 둠 */
+ [{view:'shop',edit:true,esel:null,lift:null,$eIn:true,$eOut:true,_live:700}]
+];
+function own(o){var s={},k;for(k in o)if(Object.prototype.hasOwnProperty.call(o,k))s[k]=o[k];return s;}
+function putBack(o,s){var k;for(k in o)if(Object.prototype.hasOwnProperty.call(o,k)&&!(k in s))delete o[k];for(k in s)if(o[k]!==s[k])o[k]=s[k];}
+function warmBuild(p){var g=inst.g,si=own(inst),sg=own(g),v={t:11,c:[]},used=null,k;
+ try{for(k in p){if(k.charAt(0)==='_')continue;if(k.charAt(0)==='$')inst[k.slice(1)]=p[k];else g[k]=p[k];}cur={};build(tpl.childNodes,[inst.renderVals()||{}],v.c);used=cur;}catch(e){used=null;}
+ cur=null;putBack(g,sg);putBack(inst,si);return used?{v:v,used:used}:null;}
+function frames(n,cb){if(n<=0){cb();return;}requestAnimationFrame(function(){frames(n-1,cb);});}
+function warmUp(){var t0=performance.now(),S=window.__st,cov,bar=null,tx=null,step=0,boxes=[],css,i;
+ if(!inst||!inst.g||!tpl)return;
+ /* 덮개: 게임의 "불러오는 중" 화면을 그대로 본떠 맨 위에 올림 (게임이 그림을 다 불러온 뒤에도 미리 그리기가 끝날 때까지 유지) */
+ var ov=null,all=root.querySelectorAll('div');for(i=0;i<all.length;i++){if(all[i].style.zIndex==='9000'&&/불러오는/.test(all[i].textContent)){ov=all[i];break;}}
+ cov=document.createElement('div');cov.style.cssText='position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;z-index:99980;overflow:hidden;font-family:'+getComputedStyle(ov||root).fontFamily;
+ if(ov){var c=ov.cloneNode(true);c.style.background='rgba(27,19,14,.996)';cov.appendChild(c);var sp=c.querySelectorAll('span');bar=sp[2]||null;tx=sp[3]||null;if(bar)bar.style.transition='none';}
+ else cov.style.background='rgba(27,19,14,.996)';
+ document.body.appendChild(cov);
+ css=document.createElement('style');css.textContent='.wrm:not(.wrl),.wrm:not(.wrl) *{animation-delay:-30s!important;transition:none!important}.wrm,.wrm *{pointer-events:none!important}';document.head.appendChild(css);
+ var pct=function(){var n=inst.preIds&&inst.preIds.length?Math.min(1,(inst.preN||0)/inst.preIds.length):1;return inst.preDone?80+20*step/WARM.length:80*n;};
+ var tick=function(){if(!cov)return;cov.style.transform=root.style.transform;var p=Math.round(pct())+'%';if(bar)bar.style.width=p;if(tx)tx.textContent=p;requestAnimationFrame(tick);};tick();
+ var clear=function(){boxes.forEach(function(b){if(b.parentNode)b.parentNode.removeChild(b);});boxes=[];};
+ var finish=function(){clear();if(css.parentNode)css.parentNode.removeChild(css);if(cov&&cov.parentNode)cov.parentNode.removeChild(cov);cov=null;S.warm=Math.round(performance.now()-t0);};
+ var next=function(){clear();
+  if(step>=WARM.length){frames(2,finish);return;}
+  var made=[],need={},u,live=0;(S.ws=S.ws||[]).push(Math.round(performance.now()-t0));
+  WARM[step].forEach(function(p){if(p._live)live=p._live;var r=warmBuild(p);if(!r)return;made.push(r);for(u in r.used)need[u]=1;});
+  /* 큰 그림은 먼저 풀어 두고(최대 2초), 그다음 화면을 붙여서 몇 장면 그리게 함 */
+  var list=Object.keys(need),left=list.length,gone=false,go=function(){if(gone)return;gone=true;
+   made.forEach(function(r){var b=document.createElement('div');b.className=live?'wrm wrl':'wrm';b.style.cssText='position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;overflow:hidden;opacity:.99;transform:'+root.style.transform;
+    kids(b,[],r.v.c,null);document.body.insertBefore(b,cov);boxes.push(b);});
+   var tm=performance.now();frames(6,function(){setTimeout(function(){step++;next();},Math.max(0,live-(performance.now()-tm)));});};
+  if(!left)go();else{list.forEach(function(u){var im=new Image();im.src=u;var d=function(){if(--left<=0)go();};(im.decode?im.decode():Promise.resolve()).then(d,d);});setTimeout(go,2000);}};
+ /* 게임이 그림을 다 불러온 뒤(최대 15초) 시작 */
+ var waitPre=function(){if(inst.preDone||performance.now()-t0>15000)frames(2,next);else setTimeout(waitPre,100);};waitPre();}
 function fit(){var s=Math.min(innerWidth/844,innerHeight/390),st=root.style;st.transform='translate('+((innerWidth-844*s)/2)+'px,'+((innerHeight-390*s)/2)+'px) scale('+s+')';}
 function show(msg){var d=document.getElementById('err');d.style.display='block';d.textContent=msg;}
 window.addEventListener('error',function(e){show('오류: '+(e.message||e)+' @'+(e.lineno||''));});
@@ -110,15 +153,7 @@ window.__boot=function(){
  inst=new window.__Component({});window.G=inst;
  render();
  if(inst.componentDidMount)inst.componentDidMount();
- /* 창 뒤 흐림·그림자·밝기 같은 효과는 폰에서 처음 쓸 때 그래픽 준비 때문에 한 번 멈칫함.
-    시작하자마자 왼쪽 위 구석에 눈에 안 띄게(아주 작고 거의 투명하게) 한 번씩 그려 두고 1.5초 뒤 지움 */
- (function(){var img=null,u;for(u in PX)if(PX[u]<60000){img=u;break;}
-  var box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:12px;height:12px;opacity:0.02;pointer-events:none;z-index:99998;overflow:hidden';
-  ['backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)','filter:blur(2.5px)','filter:blur(7px)','filter:blur(.7px)','filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))','filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))',
-   'filter:drop-shadow(0 0 6px #FFB55E) drop-shadow(0 3px 2px rgba(0,0,0,.5))','filter:brightness(1.25)','filter:grayscale(.85) brightness(.75)','filter:blur(6px) hue-rotate(14deg) saturate(1.3) brightness(1.25)',
-   'filter:hue-rotate(26deg) saturate(1.25) brightness(1.15)','mix-blend-mode:screen','mix-blend-mode:color'].forEach(function(f){var d=document.createElement('i');
-   d.style.cssText='position:absolute;left:0;top:0;width:12px;height:12px;display:block;background:#888'+(img?' url('+img+') center/cover':'')+';'+f;box.appendChild(d);});
-  document.body.appendChild(box);setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},1500);})();
+ warmUp();
  var fs=function(){if(window.__APP)return;var e=document.documentElement,r=e.requestFullscreen||e.webkitRequestFullscreen;if(r&&!document.fullscreenElement&&!document.webkitFullscreenElement){try{var p=r.call(e);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(x){}}).catch(function(){});}catch(x){}}};
  addEventListener('pointerup',fs,true);
  addEventListener('contextmenu',function(e){e.preventDefault();});
