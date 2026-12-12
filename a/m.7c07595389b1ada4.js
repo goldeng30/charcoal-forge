@@ -974,7 +974,7 @@ class Component extends DCLogic {
     if (!g.seen) g.seen = {};
     const sk = it.type + ':' + (it.lv !== undefined ? it.lv : 't' + it.tier);
     g.result = { it: it, t0: Date.now(), isNew: !g.seen[sk] };
-    g.seen[sk] = true;
+    g.seen[sk] = true; this.craftGhost = g.craft;
     g.craft = null;
     this.finishing = false;
     return;
@@ -3165,4 +3165,5 @@ class Component extends DCLogic {
 
 }
 
+;(function(){var P=Component.prototype,rv=P.renderVals;P.renderVals=function(){var g=this.g,R=g&&g.result;if(g&&R&&!R.out&&!g.craft&&this.craftGhost){g.craft=this.craftGhost;try{return rv.apply(this,arguments);}finally{g.craft=null;}}return rv.apply(this,arguments);};})();
 window.__Component=Component;
