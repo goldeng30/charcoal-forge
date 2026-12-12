@@ -30,22 +30,46 @@ function look(path,sc){path=path.trim();
  return i<p.length?undefined:v;}
 var WH=/^\s*\{\{([^}]*)\}\}\s*$/,HO=/\{\{([^}]*)\}\}/g;
 function val(s,sc){var m=WH.exec(s);if(m)return look(m[1],sc);if(s.indexOf('{{')<0)return s;return s.replace(HO,function(_,p){var v=look(p,sc);return v==null||v===false?'':String(v);});}
-function build(nodes,sc,out){for(var k=0;k<nodes.length;k++){var n=nodes[k];
- if(n.nodeType===3){out.push({t:3,s:String(val(n.data,sc)==null?'':val(n.data,sc))});continue;}
- if(n.nodeType!==1)continue;
- var tag=n.localName;
- if(tag==='sc-if'){var f={t:11,c:[]};if(val(n.getAttribute('value')||'',sc))build(n.childNodes,sc,f.c);out.push(f);continue;}
- if(tag==='sc-for'){var g={t:11,c:[]},list=val(n.getAttribute('list')||'',sc)||[],as=n.getAttribute('as')||'item';
-  for(var i=0;i<list.length;i++){var o={};o[as]=list[i];o.$index=i;var it={t:11,c:[]};build(n.childNodes,sc.concat([o]),it.c);g.c.push(it);}
-  out.push(g);continue;}
- var v={t:1,tag:tag,ns:n.namespaceURI,a:{},ev:{},c:[]},at=n.attributes;
- for(var j=0;j<at.length;j++){var nm=at[j].name,x=val(at[j].value,sc);
-  if(nm.slice(0,5)==='hint-')continue;
-  if(/^on[a-z]/i.test(nm)&&WH.test(at[j].value)){if(typeof x==='function')v.ev[nm.slice(2).toLowerCase()]=x;continue;}
-  if(x===false||x==null)continue;
-  v.a[nm]=x===true?'':fix(String(x));
-  if(cur&&(nm==='style'||nm==='src')&&v.a[nm].indexOf('blob:')>=0)grab(v.a[nm]);}
- build(n.childNodes,sc,v.c);out.push(v);}}
+/* 틀(템플릿)을 처음 한 번만 읽어서 가벼운 목록으로 바꿔 둠. 전에는 매 장면(1초에 60번)마다 틀의 글자·속성을 다시 읽고 {{ }}를 다시 찾아서, 대장간처럼 화면이 큰 곳에서 장면이 밀렸음 */
+var PC={};
+function cpath(path){var c=PC[path];if(c)return c;var p=path.trim();
+ if(p==='true')c={l:1,v:true};else if(p==='false')c={l:1,v:false};else if(p==='null')c={l:1,v:null};else if(p==='undefined')c={l:1,v:undefined};
+ else if(/^-?[0-9.]+$/.test(p))c={l:1,v:Number(p)};else if(/^(['"]).*\1$/.test(p))c={l:1,v:p.slice(1,-1)};else c={l:0,p:p.split('.')};
+ PC[path]=c;return c;}
+function clook(c,sc){if(c.l)return c.v;var p=c.p,v,i;
+ for(i=sc.length-1;i>=0;i--){if(sc[i]!=null&&p[0] in Object(sc[i])){v=sc[i][p[0]];break;}}
+ for(i=1;i<p.length&&v!=null;i++)v=v[p[i]];
+ return i<p.length?undefined:v;}
+function cstr(s){var m=WH.exec(s);if(m)return {k:1,c:cpath(m[1])};if(s.indexOf('{{')<0)return {k:0,s:s};
+ var parts=[],last=0;s.replace(HO,function(all,p,off){parts.push(s.slice(last,off));parts.push(cpath(p));last=off+all.length;return all;});parts.push(s.slice(last));return {k:2,p:parts};}
+function cval(c,sc){if(c.k===0)return c.s;if(c.k===1)return clook(c.c,sc);var r='',P=c.p,i,v;
+ for(i=0;i<P.length;i++){if(i&1){v=clook(P[i],sc);r+=v==null||v===false?'':String(v);}else r+=P[i];}return r;}
+function comp(nodes){var r=[],k,j,n,tag,at,A,nm,raw;
+ for(k=0;k<nodes.length;k++){n=nodes[k];
+  if(n.nodeType===3){r.push({t:3,c:cstr(n.data)});continue;}
+  if(n.nodeType!==1)continue;
+  tag=n.localName;
+  if(tag==='sc-if'){r.push({t:4,c:cstr(n.getAttribute('value')||''),k:n.childNodes});continue;}
+  if(tag==='sc-for'){r.push({t:5,c:cstr(n.getAttribute('list')||''),as:n.getAttribute('as')||'item',k:n.childNodes});continue;}
+  at=n.attributes;A=[];
+  for(j=0;j<at.length;j++){nm=at[j].name;if(nm.slice(0,5)==='hint-')continue;raw=at[j].value;
+   A.push({nm:nm,c:cstr(raw),ev:/^on[a-z]/i.test(nm)&&WH.test(raw),ek:nm.slice(2).toLowerCase(),sb:nm==='style'||nm==='src'});}
+  r.push({t:1,tag:tag,ns:n.namespaceURI,A:A,k:n.childNodes});}
+ return r;}
+function build(nodes,sc,out){var C=nodes.__cc||(nodes.__cc=comp(nodes)),k,n,x,i,j,a,s;
+ for(k=0;k<C.length;k++){n=C[k];
+  if(n.t===3){x=cval(n.c,sc);out.push({t:3,s:String(x==null?'':x)});continue;}
+  if(n.t===4){var f={t:11,c:[]};if(cval(n.c,sc))build(n.k,sc,f.c);out.push(f);continue;}
+  if(n.t===5){var g={t:11,c:[]},list=cval(n.c,sc)||[],as=n.as;
+   for(i=0;i<list.length;i++){var o={};o[as]=list[i];o.$index=i;var it={t:11,c:[]};build(n.k,sc.concat([o]),it.c);g.c.push(it);}
+   out.push(g);continue;}
+  var v={t:1,tag:n.tag,ns:n.ns,a:{},ev:{},c:[]},A=n.A;
+  for(j=0;j<A.length;j++){a=A[j];x=cval(a.c,sc);
+   if(a.ev){if(typeof x==='function')v.ev[a.ek]=x;continue;}
+   if(x===false||x==null)continue;
+   s=v.a[a.nm]=x===true?'':fix(String(x));
+   if(cur&&a.sb&&s.indexOf('blob:')>=0)grab(s);}
+  build(n.k,sc,v.c);out.push(v);}}
 function first(v){if(v.t!==11)return v.dom;for(var i=0;i<v.c.length;i++){var d=first(v.c[i]);if(d)return d;}return null;}
 function unmount(v){if(v.t===11){v.c.forEach(unmount);}else if(v.dom&&v.dom.parentNode)v.dom.parentNode.removeChild(v.dom);}
 function listen(el,type){el.addEventListener(type,function(e){var h=el.__ev&&el.__ev[type];if(h)h(e);});}

@@ -156,7 +156,8 @@ export function attach(root) {
       if (L.fw !== fw || L.fh !== fh) { L.cv.style.width = fw + 'px'; L.cv.style.height = fh + 'px'; L.fw = fw; L.fh = fh; }
       draw(L.cx, cls, col, row, w, h); L.key = key;
     }
-    if (mercSel) { const ms = root.querySelectorAll(mercSel);
+    const mView = !!(G && G.g && (G.g.view === 'mercs' || G.g.view === 'explore'));   // 용병 그림은 용병·탐험 화면에만 나옴. 다른 화면에서 매 장면 전체를 뒤지던 일을 멈춤 (대장간 들어갈 때 장면이 밀렸음)
+    if (mercSel && mView) { const ms = root.querySelectorAll(mercSel);
       for (let i = 0; i < ms.length; i++) { const el = ms[i], cs = getComputedStyle(el), m = /blob:[^"')\s]+/.exec(el.style.cssText), kind = m && mercBy[m[0]]; if (!kind) continue;
         const K = KINDS[kind], r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
         if (!el.classList.contains('l3m')) { el.classList.add('l3m'); if (cs.position === 'static') el.classList.add('l3p'); }
