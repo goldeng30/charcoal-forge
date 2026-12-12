@@ -142,7 +142,7 @@ function warmUp(){var t0=performance.now(),S=window.__st,cov,bar=null,tx=null,st
    var tm=performance.now();settle(function(){setTimeout(function(){step++;next();},Math.max(0,live-(performance.now()-tm)));});};
   if(!left)go();else{list.forEach(function(u){var im=new Image();im.src=u;var d=function(){if(--left<=0)go();};(im.decode?im.decode():Promise.resolve()).then(d,d);});setTimeout(go,2000);}};
  /* 게임이 그림을 다 불러온 뒤(최대 15초) 시작 */
- var waitPre=function(){if(inst.preDone||performance.now()-t0>15000)frames(2,next);else setTimeout(waitPre,100);};waitPre();}
+ var waitPre=function(){if((inst.preDone&&(!window.__L3||window.__l3r))||performance.now()-t0>15000)frames(2,next);else setTimeout(waitPre,100);};waitPre();}
 function fit(){var s=Math.min(innerWidth/844,innerHeight/390),st=root.style;st.transform='translate('+((innerWidth-844*s)/2)+'px,'+((innerHeight-390*s)/2)+'px) scale('+s+')';}
 function show(msg){var d=document.getElementById('err');d.style.display='block';d.textContent=msg;}
 window.addEventListener('error',function(e){show('오류: '+(e.message||e)+' @'+(e.lineno||''));});
@@ -160,6 +160,8 @@ window.__boot=function(){
  inst=new window.__Component({});window.G=inst;
  render();
  if(inst.componentDidMount)inst.componentDidMount();
+ /* 시험판: 손님·직원을 그림 묶음 대신 3D 파일로 바로 그림 (window.__L3 = 그리는 부분의 주소) */
+ if(window.__L3){import(new URL(window.__L3,location.href).href).then(function(m){return m.init().then(function(){m.attach(root);window.__l3r=1;});}).catch(function(e){window.__l3r=1;show('3D 오류: '+(e&&e.message||e));});}
  warmUp();
  var fs=function(){if(window.__APP)return;var e=document.documentElement,r=e.requestFullscreen||e.webkitRequestFullscreen;if(r&&!document.fullscreenElement&&!document.webkitFullscreenElement){try{var p=r.call(e);if(p&&p.then)p.then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(x){}}).catch(function(){});}catch(x){}}};
  addEventListener('pointerup',fs,true);
