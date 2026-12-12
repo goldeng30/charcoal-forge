@@ -47,7 +47,7 @@ const KINDS = {
   'cash-bow': { m: 'cash', v: 'cash', cols: 12, rows: 2, clip: 'bow', dir: 'zp' }
 };
 
-const GLMAX = 1200, SS = 2;
+const GLMAX = 1600, SS = 2;   // 그리는 판 최대 크기, 크게 그려 줄이는 배율(계단 없애기)
 let GLW = 720, GLH = 720;   // SS: 두 배 크기로 그린 뒤 줄여서 붙임 (그림 묶음을 만들 때처럼 가장자리와 무늬가 부드러워짐)
 let renderer = null, glc = null, gen = 0;
 const models = {}, views = {};
@@ -75,7 +75,7 @@ async function loadModel(k) {
 }
 export async function init() {
   glc = document.createElement('canvas'); glc.width = GLW; glc.height = GLH;
-  renderer = new THREE.WebGLRenderer({ canvas: glc, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: glc, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'default', depth: true, stencil: false });
   glc.addEventListener('webglcontextrestored', () => { gen++; });   // 폰이 그래픽을 한 번 비웠다가 돌려주면 전부 다시 그림
   renderer.setPixelRatio(1); renderer.setClearColor(0, 0); renderer.autoClear = false;
   for (const k in VIEWS) views[k] = mkView(VIEWS[k]);
@@ -107,7 +107,7 @@ export function draw(ctx, cls, col, row, w, h, t) {
   view.holder.rotation.y = dir === 'c' ? view.V.rc * Math.PI / 180 : (ROT[dir] || 0);
   M.root.position.set(view.V.ox || 0, 0, view.V.oz || 0);
   w = Math.min(w, GLMAX); h = Math.min(h, GLMAX);
-  const k = (w * SS <= GLMAX && h * SS <= GLMAX) ? SS : 1, gw = w * k, gh = h * k;
+  const k = Math.max(1, Math.min(SS, GLMAX / Math.max(w, h))), gw = Math.round(w * k), gh = Math.round(h * k);   // 큰 그림(용병 상세)도 1.3배쯤은 크게 그려 줄임
   if (gw > GLW || gh > GLH) { GLW = Math.max(GLW, gw); GLH = Math.max(GLH, gh); renderer.setSize(GLW, GLH, false); }
   renderer.setViewport(0, 0, gw, gh); renderer.setScissor(0, 0, gw, gh); renderer.setScissorTest(true); renderer.clear();
   renderer.render(view.scene, view.cam);
@@ -134,9 +134,13 @@ export function attach(root) {
   mercMap();
   document.head.appendChild(css);
   const px = (s) => parseFloat(s) || 0;
+  let craftT = 0;
   const tick = () => {
     requestAnimationFrame(tick);
-    const els = root.querySelectorAll('.cust');
+    const G = window.G, inCraft = !!(G && G.g && G.g.view === 'craft'), now = performance.now();
+    if (!inCraft) craftT = 0; else if (!craftT) craftT = now;
+    const cover = !!(G && G.g && G.g.result) || (inCraft && now - craftT > 2500);   // 제작 화면이 다 덮은 뒤(들어가는 움직임이 끝난 뒤)와 결과 화면 동안은 가게 사람들을 다시 그리지 않음
+    const els = cover ? [] : root.querySelectorAll('.cust');
     const sc = root.getBoundingClientRect().width / 844, pr = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * sc));
     for (let i = 0; i < els.length; i++) {
       const el = els[i], st = el.style; if (st.opacity === '0') { if (el.__l3 && el.__l3.key) { el.__l3.key = ''; } continue; }
