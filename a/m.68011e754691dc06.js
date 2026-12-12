@@ -98,8 +98,9 @@ function render(){if(waitN>0&&performance.now()-waitT<700)return false;
    그래서 "불러오는 중" 화면이 덮고 있는 동안, 뒤에서 용병·제작·대장간·배치·보관함·탐험·가구 상점 화면을 실제로 한 번씩 그려 둠.
    게임 상태는 그림 값만 뽑는 동안 잠깐 바꿨다가 바로 되돌림. 덮개는 아주 살짝 비치게 해야 뒤가 실제로 그려짐 */
 var WARM=[
- [{view:'mercs',mDetail:false},{view:'craft',sel:null},{view:'bag'},{view:'explore',exPick:null},{view:'shop',fshop:true}],
+ [{view:'mercs',mDetail:false}],[{view:'craft',sel:null}],[{view:'bag'}],[{view:'explore',exPick:null}],[{view:'shop',fshop:true}],
  [{view:'mercs',mDetail:true,mSel:0,mSlot:'w',mPick:false}],
+ [{view:'explore',exPick:0}],
  [{view:'craft',sel:{type:0,tier:0,adds:[null,null,null]},addOpen:null,made:null,$fresh:true}],
  [{view:'shop',edit:true,esel:null,lift:null,$eIn:false,$eOut:false}],
  /* 배치 모드에 들어가는 움직임(바닥 줄이 깔리고 가구가 들썩임)은 움직이는 동안의 모습이 따로 있어서, 실제로 0.7초 재생해 둠 */
@@ -110,9 +111,15 @@ function putBack(o,s){var k;for(k in o)if(Object.prototype.hasOwnProperty.call(o
 function warmBuild(p){var g=inst.g,si=own(inst),sg=own(g),v={t:11,c:[]},used=null,k;
  try{for(k in p){if(k.charAt(0)==='_')continue;if(k.charAt(0)==='$')inst[k.slice(1)]=p[k];else g[k]=p[k];}cur={};build(tpl.childNodes,[inst.renderVals()||{}],v.c);used=cur;}catch(e){used=null;}
  cur=null;putBack(g,sg);putBack(inst,si);return used?{v:v,used:used}:null;}
+function clouds(b){var sky=b.querySelector('#xm-sky');if(!sky||!inst.skySpawn||b.__cl)return;b.__cl=1;var keep=inst.sky,now=performance.now();
+ try{inst.sky={box:sky,list:[],next:now+1e9,last:now};for(var i=0;i<3;i++)inst.skySpawn(true);}catch(e){}
+ if(keep===undefined)delete inst.sky;else inst.sky=keep;}
+/* 붙인 화면이 실제로 다 그려질 때까지 기다림: 그리는 일이 밀려 있으면 장면 간격이 길어지므로, 간격이 짧은 장면이 3번 이어지면 끝난 것으로 봄 (적어도 5장면, 길어도 1.2초) */
+function settle(cb){var t0=performance.now(),last=t0,n=0,ok=0;(function f(){requestAnimationFrame(function(t){var now=performance.now(),d=now-last;last=now;n++;ok=d<40?ok+1:0;if((n>=5&&ok>=3)||now-t0>1200)cb();else f();});})();}
 function frames(n,cb){if(n<=0){cb();return;}requestAnimationFrame(function(){frames(n-1,cb);});}
 function warmUp(){var t0=performance.now(),S=window.__st,cov,bar=null,tx=null,step=0,boxes=[],css,i;
  if(!inst||!inst.g||!tpl)return;
+ try{if(inst.sndInit)inst.sndInit();}catch(e){}
  /* 덮개: 게임의 "불러오는 중" 화면을 그대로 본떠 맨 위에 올림 (게임이 그림을 다 불러온 뒤에도 미리 그리기가 끝날 때까지 유지) */
  var ov=null,all=root.querySelectorAll('div');for(i=0;i<all.length;i++){if(all[i].style.zIndex==='9000'&&/불러오는/.test(all[i].textContent)){ov=all[i];break;}}
  cov=document.createElement('div');cov.style.cssText='position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;z-index:99980;overflow:hidden;font-family:'+getComputedStyle(ov||root).fontFamily;
@@ -131,8 +138,8 @@ function warmUp(){var t0=performance.now(),S=window.__st,cov,bar=null,tx=null,st
   /* 큰 그림은 먼저 풀어 두고(최대 2초), 그다음 화면을 붙여서 몇 장면 그리게 함 */
   var list=Object.keys(need),left=list.length,gone=false,go=function(){if(gone)return;gone=true;
    made.forEach(function(r){var b=document.createElement('div');b.className=live?'wrm wrl':'wrm';b.style.cssText='position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;overflow:hidden;opacity:.99;transform:'+root.style.transform;
-    kids(b,[],r.v.c,null);document.body.insertBefore(b,cov);boxes.push(b);});
-   var tm=performance.now();frames(6,function(){setTimeout(function(){step++;next();},Math.max(0,live-(performance.now()-tm)));});};
+    kids(b,[],r.v.c,null);document.body.insertBefore(b,cov);boxes.push(b);clouds(b);});
+   var tm=performance.now();settle(function(){setTimeout(function(){step++;next();},Math.max(0,live-(performance.now()-tm)));});};
   if(!left)go();else{list.forEach(function(u){var im=new Image();im.src=u;var d=function(){if(--left<=0)go();};(im.decode?im.decode():Promise.resolve()).then(d,d);});setTimeout(go,2000);}};
  /* 게임이 그림을 다 불러온 뒤(최대 15초) 시작 */
  var waitPre=function(){if(inst.preDone||performance.now()-t0>15000)frames(2,next);else setTimeout(waitPre,100);};waitPre();}
