@@ -102,6 +102,8 @@ var WARM=[
  [{view:'mercs',mDetail:true,mSel:0,mSlot:'w',mPick:false}],
  [{view:'explore',exPick:0}],
  [{view:'craft',sel:{type:0,tier:0,adds:[null,null,null]},addOpen:null,made:null,$fresh:true}],
+ /* 대장간에 들어가는 움직임(화면이 1.1배에서 제자리로 줄어듦)도 실제로 0.3초 재생해 둠: 커진 크기로 그릴 때 쓰는 그림 준비가 처음 들어갈 때 멈칫하게 했음 */
+ [{view:'craft',sel:{type:0,tier:0,adds:[null,null,null]},addOpen:null,made:null,$fresh:true,_live:300}],
  [{view:'shop',edit:true,esel:null,lift:null,$eIn:false,$eOut:false}],
  /* 배치 모드에 들어가는 움직임(바닥 줄이 깔리고 가구가 들썩임)은 움직이는 동안의 모습이 따로 있어서, 실제로 0.7초 재생해 둠 */
  [{view:'shop',edit:true,esel:null,lift:null,$eIn:true,$eOut:true,_live:700}]
