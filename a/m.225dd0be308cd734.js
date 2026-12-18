@@ -222,8 +222,8 @@ class Component extends DCLogic {
       { kind: 'polish', name: '광내기', strikes: 4, speed: 3.0, inc: 0.1, zone: 140, rule: '구간이 점점 줄어들어요. 작을 때 칠수록 좋지만, 사라지면 실패!' },
       // 단조: 무기 공통. 정해진 횟수 없이 빗나갈 때까지 계속. 맞힐수록 빨라지고 구간이 줄어듦. shrink = 한 단계마다 구간이 줄어드는 비율, minZone = 구간 최소 크기
       { kind: 'climb', name: '단조', strikes: 0, speed: 3.6, inc: 0, zone: 30, shrink: 0.90, minZone: 9, rule: '점이 구간에 들어오면 탭! 맞힐수록 빨라져요. 한 번 빗나가면 거기서 끝. 금색·보라색 구간은 두 칸 올라가요.' },
-      // 갑옷 게이지: 단조와 같되 구간이 구슬과 반대쪽으로 계속 돎. driftK = 구간 속도 ÷ 구슬 속도. 구슬은 검의 0.75배 속도라 둘이 만나는 빠르기는 검과 비슷함
-      { kind: 'climb', gauge: 'drift', name: '맞돌이 단조', strikes: 0, speed: 2.7, inc: 0, zone: 30, shrink: 0.90, minZone: 9, driftK: 0.4, rule: '구간이 구슬과 반대로 돌아요. 둘이 만나는 순간 탭! 맞힐수록 빨라져요. 한 번 빗나가면 거기서 끝.' },
+      // 갑옷 게이지: 단조와 같되 구간이 구슬과 반대쪽으로 계속 돎. driftK = 구간 속도 ÷ 구슬 속도. gap = 새 구간이 생기는 자리(구슬 앞 몇 도~몇 도, 사용자가 정한 값). 구슬은 검의 0.75배 속도라 둘이 만나는 빠르기는 검과 비슷함
+      { kind: 'climb', gauge: 'drift', name: '맞돌이 단조', strikes: 0, speed: 2.7, inc: 0, zone: 30, shrink: 0.90, minZone: 9, driftK: 0.4, gap: [180, 320], rule: '구간이 구슬과 반대로 돌아요. 둘이 만나는 순간 탭! 맞힐수록 빨라져요. 한 번 빗나가면 거기서 끝.' },
       // 보조장비 게이지: 꾹 눌러 힘을 모으고 떼면 구슬이 미끄러지다 멈춤. 멈춘 곳이 구간 안이면 성공. accel = 누르는 동안 붙는 속도, fric = 뗀 뒤 틱마다 남는 속도 비율, wide = 구간 넓이 배수(검의 1.5배), shrink·minZone = 맞힐 때마다 구간이 줄어드는 비율과 가장 좁은 넓이
       { kind: 'climb', gauge: 'hold', name: '눌러 단조', strikes: 0, speed: 3.6, inc: 0, zone: 30, accel: 0.06, fric: 0.95, wide: 1.5, shrink: 0.90, minZone: 8, rule: '꾹 눌러 힘을 모으고, 떼면 구슬이 미끄러져요. 구간 안에 멈추면 성공! 맞힐수록 구간이 좁아져요. 한 번 빗나가면 거기서 끝.' }
     ];
@@ -1740,7 +1740,7 @@ class Component extends DCLogic {
     const spec = r < c.goldP ? 'gold' : (r < c.goldP + c.revP ? 'rev' : null);
     const dir = spec === 'rev' ? -1 : 1;
     const w0 = (spec === 'gold' ? 10 : spec === 'rev' ? 15 : 20) * fx.z, w = m.gauge === 'hold' ? Math.max(Math.min(w0, m.minZone), w0 * m.wide * [1, 0.82, 0.68][tr] * Math.pow(m.shrink, n)) : w0;   // 눌러 맞추기(보조장비)만 맞힐 때마다 좁아짐 (등급이 높을수록 처음부터 조금 좁음)   // 구간 넓이 고정: 보통 20도 · 리버스 15도 · 좁은(금색) 구간 10도. 맞혀도 안 줄어듦 (부가재료 효과 fx.z만 곱해짐)
-    const gap = 120 + Math.random() * 140;   // 다음 구간까지의 거리: 120~260도
+    const gp = m.gap || [120, 260], gap = gp[0] + Math.random() * (gp[1] - gp[0]);   // 다음 구간까지의 거리: 120~260도
     const start = dir > 0 ? (s.angle + gap) % 360 : (s.angle - gap - w + 720) % 360;
     const sp = m.speed * (1 + 0.07 * c.d0[tr] + 0.2 * (d - c.d0[tr])) * fx.s;
     return { spec: spec, dir: dir, w: w, start: start, speed: sp, drift: sp * (m.driftK || 0), v: 0, cut: 'idle', armed: true, pass: 0, missT: 0 };   // pass = 이 구간을 그냥 지나친 횟수. 시작 속도는 그대로, 맞힐 때마다 반드시 빨라짐 (한계 없음, 오르는 폭은 전의 두 배)
