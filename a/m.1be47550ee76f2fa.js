@@ -3024,6 +3024,7 @@ class Component extends DCLogic {
       out.padImg = 'url(/_blob/' + (dn && !(!crafting && dis) ? 'e3a3d34a51322b6400c1865cade2a204' : (off ? '1a8140ef7cab97595064dbadc27d2142' : '55638767fe7f4efeef6df30f740b5b17')) + ')'; out.padTf = dn ? 'scale(0.95)' : 'none';
       out.padNote = crafting || out.startLabel === '제작 시작' || out.startLabel === '하나 더 만들기' ? '' : out.startLabel; out.padNoteColor = dis ? '#E8584A' : '#F2B84B'; }
     if (this.fresh) { out.lastText = '대기'; out.lastColor = '#6B5B4F'; out.countText = ''; out.dots = []; out.ringBg = 'conic-gradient(rgba(0,0,0,0) 0deg 360deg)'; }
+    if (this.g.craft && this.rs.phase === 'play' && this.prep > 19) out.ringBg = 'conic-gradient(rgba(0,0,0,0) 0deg 360deg)';   // "준비" 글자가 떠 있는 동안에는 맞출 구간을 숨김. "시작!"이 뜰 때 나타남
     const pickOpts = pf ? stock.filter((it) => !it.lock && this.accepts(pf.type, it)) : [];
     return Object.assign(out, {
       goldText: fmt(g.gold), sold: g.sold, stockN: g.stock.length, toast: g.toast,
