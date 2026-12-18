@@ -15,10 +15,8 @@ const lazyURL = (f) => { const p = window.__LZ && window.__LZ[f]; if (!p) return
 const MODELS = {
   cust: { glb: 'l3_cust.glb', tex: 'l3_cust.webp', flipY: true },
   cash: { glb: 'l3_cash.glb', tex: 'l3_cash.webp', flipY: true },
-  smith: { glb: 'l3_smith.glb', tex: 'l3_smith.webp', flipY: false },
-  k1: { glb: 'l3_k1.glb', tex: 'l3_k1.webp', flipY: true },   // 용병 1~3 (견습·강철·암흑 기사)
-  k2: { glb: 'l3_k2.glb', tex: 'l3_k2.webp', flipY: true },
-  k3: { glb: 'l3_k3.glb', tex: 'l3_k3.webp', flipY: true }
+  smith: { glb: 'l3_smith.glb', tex: 'l3_smith.webp', flipY: false }
+  // 용병(k1~k3)은 뺌: 용병 9명은 사용자가 만든 새 모델을 찍은 그림 묶음으로 나옴. 예전 기사 모델을 여기서 덮어 그리면 안 됨
 };
 const VIEWS = {
   custWalk: { fw: 211, fh: 372, ax: 105.5, ay: 331, s: 400, amb: 1.87, sun: 2.13, ox: 0.014, oz: -0.009 },
@@ -121,7 +119,7 @@ let mercSel = '', mercBy = {};
 function mercMap() {
   const G = window.G, U = window.__U; if (!G || !G.mercDefs || !U) return;
   const urls = [];
-  const defs = G.knightForms ? G.knightForms.map((d, f) => [d, 'k' + (f + 1), 0]) : G.mercDefs.map((d, i) => [d, 'k' + (i + 1), i]);   // 검사는 전직 모습 셋(견습·강철·암흑 = k1·k2·k3)이 모두 용병 0번
+  const defs = G.knightForms ? G.knightForms.map((d, f) => [d, 'k' + (f + 1), 0]) : [];   // 지금 용병은 그림 묶음을 그대로 씀 (3D로 덮어 그릴 모델 없음)   // 검사는 전직 모습 셋(견습·강철·암흑 = k1·k2·k3)이 모두 용병 0번
   defs.forEach(([d, m, i]) => { if (!MODELS[m] || !d.anims) return;
     const add = (a, clip, v) => { const u = U[a.img]; if (!u) return; const key = m + '-' + clip; KINDS[key] = { m, v, cols: a.cols, rows: a.rows, clip, dir: 'c', merc: i }; mercBy[u] = key; urls.push(u); };
     for (const k in MCLIP) if (d.anims[k]) add(d.anims[k], MCLIP[k][0], MCLIP[k][1]);
