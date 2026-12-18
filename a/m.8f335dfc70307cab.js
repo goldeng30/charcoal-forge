@@ -1113,7 +1113,7 @@ class Component extends DCLogic {
   }
   swWarm() {
     const g = this.g;
-    if (g.craft && this.turn2d[g.craft.type] && this.rs && this.rs.rung !== undefined) for (let k = 0; k <= 3; k++) this.turnLoad(g.craft.type, this.rs.rung + k);
+    if (g.craft && this.turn2d[g.craft.type] && this.rs && this.rs.rung !== undefined) { for (let k = 0; k <= 3; k++) this.turnLoad(g.craft.type, this.rs.rung + k); if (this.rs.phase === 'done') this.turnLoad(g.craft.type, this.rs.rung, true); }   // 망치질이 끝나면(결과가 뜨기 0.7초 전) 결과에 나올 한 장을 펼쳐 둠
     if (g.result && g.result.it.lv !== undefined) this.turnLoad(g.result.it.type, g.result.it.lv, true);
     if (g.craft && g.craft.type === 0 && this.rs && this.rs.rung !== undefined) for (let k = 0; k <= 3; k++) this.swLoad(this.rs.rung + k);
     if (g.result && g.result.it.type === 0 && g.result.it.lv !== undefined) this.swLoad(g.result.it.lv);
@@ -3162,7 +3162,7 @@ class Component extends DCLogic {
       padImg: 'url(/_blob/' + (this.strike && this.strike.miss ? '1a8140ef7cab97595064dbadc27d2142' : (this.down || this.hitT > 6 || (this.strike && this.strike.t < 30) ? 'e3a3d34a51322b6400c1865cade2a204' : '55638767fe7f4efeef6df30f740b5b17')) + ')', padTf: this.down || this.hitT > 6 || (this.strike && !this.strike.miss && this.strike.t < 30) ? 'scale(0.95)' : 'none',   // 보통 · 눌림(누르는 중·망치 내려치는 중) · 꺼짐(헛방)
       press: this.press, release: this.release, begin: this.begin
     };
-    ['ringBg', 'dotTurn', 'dotBack', 'lastText', 'lastColor', 'countText', 'showBar', 'barPct', 'dots', 'msgColor', 'padLabel', 'padBg'].forEach((k) => { out[k] = rv[k]; });
+    ['ringBg', 'ringTf', 'ringWc', 'dotTurn', 'dotBack', 'lastText', 'lastColor', 'countText', 'showBar', 'barPct', 'dots', 'msgColor', 'padLabel', 'padBg'].forEach((k) => { out[k] = rv[k]; });
     // 망치 버튼 하나로 시작부터 끝까지: 제작 전에는 누르면 제작 시작(재료가 모자라면 회색), 제작 중에는 망치질, 헛방·끝난 뒤에도 그대로 남음
     { const sg = out.startGame, dis = out.startDisabled, crafting = !!this.g.craft, playing = crafting && this.rs.phase === 'play';
       const off = !crafting && dis,   /* 회색 = 지금 고른 것이 재료 부족으로 제작이 안 될 때만 */ tapped = this.padN !== undefined && this.n - this.padN < 13, dn = tapped || (playing && this.down) || (crafting && !!this.strike) || (crafting && this.prep > 0);   /* 준비 신호 중(구슬이 움직이기 전)에는 막혀 있다는 뜻으로 눌린 채 */   /* 망치질 동작(this.strike)이 끝나 링이 다시 돌 때까지 눌린 채 */   // 누를 때마다 눌린 그림이 0.2초쯤 반드시 보임 (시작할 때·헛방일 때도)
