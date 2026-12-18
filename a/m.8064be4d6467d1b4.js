@@ -2668,7 +2668,7 @@ class Component extends DCLogic {
       flySword: !!O && isSword, flyIcon: !!O && !isSword, flyOp: (1 - oseg(520, 600)).toFixed(2),
       flyTf: (() => { const q = oseg(60, 560), e = q * q * (3 - 2 * q), a = e * e; return 'translate(' + ((181 - 200) * a).toFixed(1) + 'px, ' + ((341 - 194) * a - 46 * Math.sin(Math.PI * e) * (1 - e * 0.5)).toFixed(1) + 'px) rotate(' + (isSword ? 46 + 380 * e : 380 * e).toFixed(1) + 'deg) scale(' + (1 - 0.9 * e).toFixed(3) + ')'; })(),
       name: this.qn(it) + this.baseName(it), isSword: isSword, isIcon: !isSword, icon: this.pic2d(it) || '/_blob/' + this.types[it.type].img,
-      isTurn: turnOk, turnImg: turnOk ? '/_blob/' + tId : '', turnX: (-(frame % 4) * 275).toFixed(0), turnY: (-Math.floor(frame / 4) * 275).toFixed(0), turnOp: spin ? icOp : '0', iconOp: spin ? '0' : icOp,
+      isTurn: turnOk, turnImg: turnOk ? '/_blob/' + tId : '', turnX: (-(frame % 4) * 275).toFixed(0), turnY: (-Math.floor(frame / 4) * 275).toFixed(0), turnOp: spin ? icOp : '0', iconOp: spin ? '0.01' : icOp,   /* 도는 동안 한 장짜리 그림을 0이 아니라 0.01로: 완전히 투명하면 브라우저가 그려 두지 않아서, 회전이 끝나 바뀌는 순간 한 틱 늦게 나와 물건이 잠깐 사라져 보임(폰) */
       
       swCls: 'sw-' + (si + 1), swW: FW.toFixed(1), swL: (200 - FW / 2).toFixed(1), swBg: (FW * 16).toFixed(1), isNew: R.isNew,
       bgOp: Math.min(0.99, ((p) => p * p * (3 - 2 * p))(seg(0, 800))).toFixed(2), uiOp: (1 - ((p) => p * p * (3 - 2 * p))(seg(0, 800)) * (1 - ((p) => p * p * (3 - 2 * p))(oseg(300, 900)))).toFixed(2),   /* 모루 화면 오른쪽 창: 결과가 나타나는 만큼 흐려지고, 걷힐 때 다시 나타남 */ flashOp: (0.35 * (t < 200 ? seg(0, 200) : 1 - seg(200, 800))).toFixed(2), glowOp: (se * (1 - oq)).toFixed(2),
