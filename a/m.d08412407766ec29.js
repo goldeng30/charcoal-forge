@@ -487,6 +487,7 @@ class Component extends DCLogic {
     this.hitT = 0; this.down = false; this.hitGood = false; this.strike = null; this.noFail = false; this.freeMats = true; this.passThrough = true;   // passThrough: 사람끼리 겹쳐 지나갈 수 있음 (false로 바꾸면 서로 비켜 다님)
     this.press = () => {
       if (this.strike) return;
+      if (this.prep > 0) return;   // 준비 신호 중(구슬이 움직이기 전)에는 눌러도 망치·버튼이 반응하지 않음
       const before = this.rs.points + this.rs.count, was = this.rs.phase;
       rawPress();
       if (this.strike) { this.hitT = 0; this.down = false; return; }
@@ -3006,7 +3007,7 @@ class Component extends DCLogic {
     { const sg = out.startGame, dis = out.startDisabled, crafting = !!this.g.craft, playing = crafting && this.rs.phase === 'play';
       const off = !crafting && dis,   /* 회색 = 지금 고른 것이 재료 부족으로 제작이 안 될 때만 */ tapped = this.padN !== undefined && this.n - this.padN < 13, dn = tapped || (playing && this.down) || (crafting && !!this.strike);   /* 망치질 동작(this.strike)이 끝나 링이 다시 돌 때까지 눌린 채 */   // 누를 때마다 눌린 그림이 0.2초쯤 반드시 보임 (시작할 때·헛방일 때도)
       out.showPad = !out.showAddList;   /* 부가재료 목록이 열려 있는 동안은 자리를 내주려고 버튼을 잠깐 숨김 */ out.padAria = crafting ? out.padLabel : out.startLabel;
-      out.padDown = () => { this.sndInit(); this.padN = this.n; this.padArm = !this.g.craft; if (this.g.craft && this.rs.phase === 'play') this.press(); };
+      out.padDown = () => { this.sndInit(); if (this.g.craft && this.prep > 0) return;   /* 구슬이 움직이기 전에는 버튼이 눌리지 않음 */ this.padN = this.n; this.padArm = !this.g.craft; if (this.g.craft && this.rs.phase === 'play') this.press(); };
       out.padUp = () => { if (this.g.craft) { if (this.rs.phase === 'play') this.release(); } else if (this.padArm && !dis) { this.padArm = false; sg(); } };   // 제작 전: 눌렀다 떼면 시작
       out.padOut = () => { this.padArm = false; if (this.g.craft && this.rs.phase === 'play') this.release(); };
       out.padImg = 'url(/_blob/' + (dn && !(!crafting && dis) ? 'e3a3d34a51322b6400c1865cade2a204' : (off ? '1a8140ef7cab97595064dbadc27d2142' : '55638767fe7f4efeef6df30f740b5b17')) + ')'; out.padTf = dn ? 'scale(0.95)' : 'none';
