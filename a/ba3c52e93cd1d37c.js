@@ -140,7 +140,7 @@ export function attach(root) {
     if (!inCraft) craftT = 0; else if (!craftT) craftT = now;
     const cover = !!(G && G.g && G.g.result) || (inCraft && now - craftT > 2500);   // 제작 화면이 다 덮은 뒤(들어가는 움직임이 끝난 뒤)와 결과 화면 동안은 가게 사람들을 다시 그리지 않음
     const els = cover ? [] : root.querySelectorAll('.cust');
-    const sc = root.getBoundingClientRect().width / 844, pr = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * sc));
+    const sc = Math.min(window.innerWidth / 844, window.innerHeight / 390) || 1, pr = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * sc));
     for (let i = 0; i < els.length; i++) {
       const el = els[i], st = el.style; if (st.opacity === '0') { if (el.__l3 && el.__l3.key) { el.__l3.key = ''; } continue; }
       let cls = ''; for (let j = 0; j < el.classList.length; j++) if (KINDS[el.classList[j]]) { cls = el.classList[j]; break; }
@@ -158,7 +158,7 @@ export function attach(root) {
     const mView = !!(G && G.g && (G.g.view === 'mercs' || G.g.view === 'explore'));   // 용병 그림은 용병·탐험 화면에만 나옴. 다른 화면에서 매 장면 전체를 뒤지던 일을 멈춤 (대장간 들어갈 때 장면이 밀렸음)
     if (mercSel && mView) { const ms = root.querySelectorAll(mercSel);
       for (let i = 0; i < ms.length; i++) { const el = ms[i], cs = getComputedStyle(el), m = /blob:[^"')\s]+/.exec(el.style.cssText), kind = m && mercBy[m[0]]; if (!kind) continue;
-        const K = KINDS[kind], r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+        const K = KINDS[kind], rk = el.style.cssText + '|' + sc; let r = el.__l3r; if (!r || r.k !== rk || r.width < 4) { const b = el.getBoundingClientRect(); r = el.__l3r = { k: rk, width: b.width, height: b.height }; } if (r.width < 4 || r.height < 4) continue;   /* 크기는 모양이 바뀔 때만 다시 잼 */
         if (!el.classList.contains('l3m')) { el.classList.add('l3m'); if (cs.position === 'static') el.classList.add('l3p'); }
         const pp = (v, n) => { v = String(v || '0'); const f = parseFloat(v) || 0; return Math.max(0, Math.min(n - 1, /%/.test(v) ? Math.round(f / 100 * (n - 1)) : Math.round(-f / (r.width / sc)))); };
         const col = pp(cs.backgroundPositionX, K.cols), row = pp(cs.backgroundPositionY, K.rows);
